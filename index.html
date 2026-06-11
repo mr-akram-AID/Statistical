@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AID Math Explorer | Statistics</title>
+    <style>
+        :root {
+            --bg: #f4f6f9;
+            --card: #ffffff;
+            --primary: #2c3e50;
+            --emerald: #27ae60;
+            --emerald-light: #2ecc71;
+            --emerald-dark: #1e8449;
+            --coral: #e74c3c;
+            --gold: #f1c40f;
+            --text: #2c3e50;
+            --text-sec: #7f8c8d;
+            --shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+            --radius: 18px;
+            --font: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+        
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            background-image: radial-gradient(#e0e0e0 1px, transparent 1px);
+            background-size: 25px 25px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 760px;
+            min-height: 100vh;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            position: relative;
+            border: 1px solid rgba(0,0,0,0.04);
+            animation: fadeSlideIn 0.4s ease;
+        }
+        .screen.active { display: block; }
+
+        .logo-aid {
+            font-size: 3em;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--primary), var(--emerald), var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .logo-compass { font-size: 1.8em; color: var(--gold); display: inline-block; margin: 0 5px; animation: spin 10s linear infinite; }
+        .logo-subtitle { font-size: 0.85em; color: var(--text-sec); letter-spacing: 2px; text-transform: uppercase; font-weight: 600; margin-top: 5px; }
+
+        .btn {
+            display: inline-block; padding: 12px 28px; border-radius: 50px;
+            font-size: 1em; font-weight: 700; cursor: pointer; border: none;
+            letter-spacing: 0.5px; transition: all 0.2s; font-family: var(--font);
+            margin: 6px; outline: none; box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            touch-action: manipulation;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-emerald { background: linear-gradient(135deg, var(--emerald), var(--emerald-dark)); color: #fff; }
+        .btn-gold { background: linear-gradient(135deg, var(--gold), #f39c12); color: #fff; }
+        .btn-outline { background: transparent; border: 2px solid var(--emerald); color: var(--emerald); box-shadow: none; }
+        .btn-sm { padding: 8px 20px; font-size: 0.9em; border-radius: 30px; }
+
+        .input-name {
+            width: 100%; max-width: 300px; padding: 14px 20px; border-radius: 50px;
+            border: 2px solid #e0e0e0; background: #fcfcfc; color: var(--text);
+            font-size: 1.1em; text-align: center; transition: all 0.3s; outline: none;
+        }
+        .input-name:focus { border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.1); }
+
+        .topics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+        .topic-card {
+            background: #fff; border: 2px solid #f0f0f0; border-radius: 14px;
+            padding: 18px 10px; cursor: pointer; transition: all 0.2s; text-align: center;
+        }
+        .topic-card:active { transform: scale(0.97); }
+        .topic-card:hover { border-color: var(--emerald); transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.05); }
+        .topic-icon { font-size: 1.8em; display: block; margin-bottom: 5px; }
+        .topic-title { font-weight: 700; font-size: 0.9em; color: var(--text); }
+
+        .quiz-header { display: flex; justify-content: space-between; margin-bottom: 12px; border-bottom: 2px solid #f8f9fa; padding-bottom: 8px; }
+        .score-badge { background: var(--emerald); color: #fff; padding: 4px 12px; border-radius: 20px; font-weight: 800; font-size: 0.85em; }
+        .progress-bar-wrap { width: 100%; height: 8px; background: #f0f0f0; border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--emerald), var(--gold)); width: 0%; transition: width 0.4s; }
+        .question-text { font-size: 1.25em; font-weight: 700; color: var(--primary); margin: 10px 0; line-height: 1.3; }
+        
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .option-btn {
+            padding: 14px; border-radius: 12px; border: 2px solid #ecf0f1; background: #fff;
+            color: var(--text); font-weight: 600; cursor: pointer; transition: all 0.2s;
+            font-size: 0.95em;
+        }
+        .option-btn:hover { border-color: var(--emerald-light); background: #fafffb; }
+        .option-btn.correct-flash { background: var(--emerald); color: #fff; border-color: var(--emerald); animation: pulse 0.4s; }
+        .option-btn.wrong-flash { background: var(--coral); color: #fff; border-color: var(--coral); animation: shake 0.4s; }
+        .option-btn:disabled { pointer-events: none; opacity: 0.6; }
+
+        /* HISTOGRAM INTERACTION */
+        .interactive-area {
+            margin: 15px auto; padding: 10px; background: #fdfdfd;
+            border-radius: 12px; border: 1px dashed #ccc; text-align: center;
+        }
+        .histogram-container {
+            display: flex; justify-content: space-around; align-items: flex-end;
+            height: 200px; padding-bottom: 5px; border-bottom: 2px solid #333;
+        }
+        .bar-wrapper {
+            display: flex; flex-direction: column; align-items: center; width: 15%; cursor: pointer;
+        }
+        .bar {
+            width: 100%; background: var(--primary); border-radius: 4px 4px 0 0;
+            transition: background 0.2s, transform 0.2s;
+        }
+        .bar:hover { background: var(--emerald); }
+        .bar-wrapper:active .bar { transform: scale(0.95); }
+        .bar-label { margin-top: 5px; font-weight: 700; font-size: 0.9em; }
+        
+        .canvas-instruction { font-size: 0.9em; color: var(--emerald-dark); font-weight: 600; margin-bottom: 8px; }
+
+        .feedback-msg { font-size: 1.1em; font-weight: 700; margin: 8px 0; min-height: 24px; }
+        .feedback-msg.correct { color: var(--emerald); }
+        .feedback-msg.wrong { color: var(--coral); }
+        .step-by-step {
+            background: #f8f9fa; border-left: 4px solid var(--emerald);
+            border-radius: 4px; padding: 12px; margin: 10px 0; text-align: left;
+            font-size: 0.9em; color: var(--text); line-height: 1.4;
+        }
+
+        /* MINI GAMES */
+        .mini-game-area {
+            position: relative; width: 100%; height: 300px;
+            background: linear-gradient(to bottom, #fff, #eef);
+            border-radius: 12px; overflow: hidden; cursor: pointer;
+            margin: 10px 0; border: 2px solid #eee; touch-action: none;
+        }
+        .mini-hud {
+            position: absolute; top: 15px; left: 50%; transform: translateX(-50%);
+            background: rgba(255,255,255,0.95); padding: 8px 20px; border-radius: 30px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 10;
+            font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 12px;
+            border: 2px solid var(--emerald); font-size: 0.9em;
+        }
+        .mini-target { color: var(--coral); font-size: 1.1em; }
+        .game-item {
+            position: absolute; font-size: 2.5em; cursor: pointer; z-index: 2;
+            user-select: none; transition: transform 0.1s;
+            touch-action: none;
+        }
+        .game-item:active { transform: scale(0.9); }
+        .floatUp { animation: floatUp 4s linear forwards; }
+        .popAnim { animation: popBurst 0.3s ease forwards; pointer-events: none; }
+
+        @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        @keyframes popBurst { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
+        @keyframes floatUp { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(-110vh) rotate(20deg); opacity: 0; } }
+
+        .hidden { display: none !important; }
+        @media (max-width: 500px) { 
+            .topics-grid { grid-template-columns: 1fr; } 
+            .histogram-container { height: 160px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="appContainer">
+    <!-- WELCOME -->
+    <div class="screen active" id="screenWelcome">
+        <div class="logo-compass">📊</div><div class="logo-aid">AID</div><div class="logo-compass">📈</div>
+        <div class="logo-subtitle">Statistics Explorer · <span style="color:var(--emerald)">Mr. Akram</span></div>
+        <p style="font-size:0.95em;color:var(--text-sec);margin:10px 0;">Data, Analysis & Probability</p>
+        <button class="btn btn-emerald" id="btnStartAdventure">🚀 Start Analysis</button>
+    </div>
+
+    <!-- NAME ENTRY -->
+    <div class="screen" id="screenNameEntry">
+        <div style="font-size:1.4em;color:var(--primary);font-weight:900;">Welcome Analyst</div>
+        <h3 style="color:var(--text);margin:15px 0;">Your name?</h3>
+        <input type="text" class="input-name" id="studentNameInput" placeholder="Name..." maxlength="20" autocomplete="off">
+        <div style="margin-top:15px;"><button class="btn btn-gold" id="btnConfirmName">Let's Go! 📉</button></div>
+        <p id="nameError" style="color:var(--coral);font-size:0.85em;min-height:20px;margin-top:8px;"></p>
+    </div>
+
+    <!-- TOPICS -->
+    <div class="screen" id="screenTopics">
+        <div style="font-size:1.3em;color:var(--primary);font-weight:900;">Data Modules</div>
+        <div class="logo-subtitle" style="font-size:0.75em;">Select Topic, <span id="displayNameTopics"></span></div>
+        <div class="topics-grid" id="topicsGrid"></div>
+        <button class="btn btn-outline btn-sm" id="btnChangeName" style="margin-top:15px;">↩ Change Name</button>
+    </div>
+
+    <!-- QUIZ -->
+    <div class="screen" id="screenQuiz">
+        <div class="quiz-header">
+            <span class="score-badge">⭐ <span id="quizScore">0</span>/10</span>
+            <span style="font-weight:700;color:var(--text-sec);">Q<span id="qNum">1</span>/10</span>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar"></div></div>
+        
+        <div class="question-text" id="questionText"></div>
+        
+        <div id="mcOptions" class="options-grid"></div>
+        
+        <!-- HISTOGRAM INTERACTION -->
+        <div id="interactiveContainer" class="interactive-area hidden">
+            <div class="canvas-instruction" id="canvasInstruction">Click the correct bar!</div>
+            <div id="histogramWrapper" class="histogram-container"></div>
+            <p id="histogramFeedback" style="font-size:0.8em;color:var(--coral);min-height:20px;margin-top:5px;"></p>
+        </div>
+        
+        <div class="feedback-msg" id="feedbackMsg"></div>
+        <div class="step-by-step hidden" id="stepByStep"></div>
+        <button class="btn btn-gold btn-sm hidden" id="nextBtn">Next ➡</button>
+    </div>
+
+    <!-- MINI GAME -->
+    <div class="screen" id="screenMiniGame">
+        <div class="mini-hud">
+            <span>⏱️ <span id="miniTimer">15</span>s</span>
+            <span id="targetDisplay" style="font-size:1em;">Target: 🔴 RED</span>
+            <span>🏆 <span id="miniScore">0</span></span>
+        </div>
+        <div class="mini-game-area" id="miniGameArea"></div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="screen" id="screenResults">
+        <h2 style="color:var(--primary);">Analysis Complete! 📊</h2>
+        <p style="font-size:1.1em;">Score: <strong style="color:var(--emerald);font-size:1.8em;" id="resultsScore"></strong></p>
+        <div style="margin:15px 0;max-height:200px;overflow-y:auto;padding:5px;" id="leaderboardArea"></div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+            <button class="btn btn-emerald btn-sm" id="btnRetry">🔄 Retry</button>
+            <button class="btn btn-outline btn-sm" id="btnAllTopics">📚 Topics</button>
+            <button class="btn btn-gold btn-sm" id="btnViewCertificate">🏆 Cert</button>
+        </div>
+    </div>
+
+    <!-- CERTIFICATE -->
+    <div class="screen" id="screenCertificate">
+        <div id="certificateContent" style="border:5px double var(--emerald);padding:20px;border-radius:15px;">
+            <h2 style="color:var(--primary);font-family:'Times New Roman',serif;">Certificate</h2>
+            <p style="margin-top:10px;">Awarded to</p>
+            <div style="font-size:2em;font-weight:900;color:var(--emerald);font-family:'Brush Script MT',cursive;" id="certStudentName"></div>
+            <p>for mastering Statistics</p>
+            <h1 style="color:var(--gold);font-size:2.5em;margin:5px 0;" id="certScore">10/10</h1>
+            <div style="margin-top:15px;border-top:1px solid #ccc;padding-top:10px;font-style:italic;">Mr. Akram<br>AID Math Academy</div>
+        </div>
+        <div style="margin-top:15px;">
+            <button class="btn btn-emerald btn-sm" id="btnPrint">Print</button>
+            <button class="btn btn-outline btn-sm" id="btnBackToResults">Back</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    // --- AUDIO ENGINE (Safe) ---
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    function playTone(f, t, d, v=0.1) {
+        if(!audioCtx) return; 
+        try {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+            g.gain.setValueAtTime(v, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+            o.connect(g); g.connect(audioCtx.destination); 
+            o.start(); o.stop(audioCtx.currentTime + d);
+        } catch(e){}
+    }
+    function initAudio() { if(!audioCtx) audioCtx = new AudioCtx(); if(audioCtx.state === 'suspended') audioCtx.resume(); }
+    function soundCorrect() { initAudio(); playTone(500, 'sine', 0.1); setTimeout(()=>playTone(750, 'sine', 0.1), 100); }
+    function soundWrong() { initAudio(); playTone(150, 'sawtooth', 0.2); }
+    function soundPop() { initAudio(); playTone(800, 'triangle', 0.05); }
+
+    // --- STATE ---
+    let studentName = '', currentTopicIndex = -1, currentQuestionIndex = 0, score = 0;
+    let answered = false, miniGameActive = false, interactiveData = null;
+    let miniInterval = null, spawnInterval = null, miniScore = 0, miniTime = 15;
+    let targetItem = null;
+
+    // --- NAV ---
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        const el = document.getElementById(id);
+        if(el) el.classList.add('active');
+        window.scrollTo(0,0);
+    }
+    
+    function goToNameEntry() { document.getElementById('studentNameInput').value=''; showScreen('screenNameEntry'); }
+    function confirmName() {
+        const n = document.getElementById('studentNameInput').value.trim();
+        if(!n || n.length<2) { document.getElementById('nameError').textContent = 'Enter your name.'; return; }
+        studentName = n; document.getElementById('nameError').textContent=''; goToTopics();
+    }
+    function goToTopics() { document.getElementById('displayNameTopics').textContent=studentName; buildTopicsGrid(); showScreen('screenTopics'); }
+    function goBackToWelcome() { studentName=''; currentTopicIndex=-1; showScreen('screenWelcome'); }
+
+    // --- DATA (Statistics with Easy Numbers) ---
+    const topics = [
+        { id: '8-1', title: 'Statistical Questions', icon: '❓', num: '8-1' },
+        { id: '8-2', title: 'Mean, Median, Mode', icon: '📊', num: '8-2' },
+        { id: '8-3', title: 'Box Plots', icon: '📦', num: '8-3' },
+        { id: '8-4', title: 'Histograms', icon: '📉', num: '8-4' },
+        { id: '8-5', title: 'Variability', icon: '↔️', num: '8-5' },
+        { id: '8-6', title: 'Best Measure', icon: '🎯', num: '8-6' },
+        { id: '8-7', title: 'Distributions', icon: '📉', num: '8-7' }
+    ];
+
+    const allQuestions = {
+        '8-1': [
+            { type:'mc', q:'Which is a statistical question?', opts:['How many students like pizza?','Do you like pizza?','What is your name?','Is today Monday?'], correct:0, expl:'It anticipates many different answers (data).' },
+            { type:'mc', q:'Which is NOT a statistical question?', opts:['What is 2+2?','How tall are 6th graders?','What are the favorite colors?'], correct:0, expl:'"What is 2+2?" has only one correct answer, no data variation.' },
+            { type:'mc', q:'"How many pets do you have?" - Statistical?', opts:['Yes','No'], correct:0, expl:'Everyone has a different number of pets.' },
+            { type:'mc', q:'"What day is it today?" - Statistical?', opts:['No','Yes'], correct:0, expl:'There is only one correct answer for today.' },
+            { type:'mc', q:'Best question to collect data about shoes?', opts:['What size shoe do you wear?','Do you wear shoes?','Are shoes cool?'], correct:0, expl:'This asks for a specific measurement (data).' },
+            { type:'mc', q:'"How old is the principal?" - Statistical?', opts:['No','Yes'], correct:0, expl:'The principal has only one age.' },
+            { type:'mc', q:'"How old are the teachers?" - Statistical?', opts:['Yes','No'], correct:0, expl:'Teachers have different ages.' },
+            { type:'mc', q:'To find "Typical time to get to school", ask:', opts:['How long does it take you?','Is school far?'], correct:0, expl:'Ask for the time value to collect data.' },
+            { type:'mc', q:'Statistical questions deal with:', opts:['Variability in data','Single facts','Opinions only'], correct:0, expl:'They expect different answers.' },
+            { type:'mc', q:'"What is the capital of Egypt?" - Statistical?', opts:['No','Yes'], correct:0, expl:'Only one answer: Cairo.' }
+        ],
+        '8-2': [
+            { type:'histogram', q:'Click the bar showing the Mode.', data: [{label:'2', val:50}, {label:'5', val:100}, {label:'7', val:30}], targetLabel:'5', expl:'The Mode is the number that appears most. 5 appears 3 times in the list [5,5,5,2,7].' },
+            { type:'mc', q:'Find the Mean of: 2, 4, 6.', opts:['4','2','6','12'], correct:0, expl:'(2+4+6) ÷ 3 = 12 ÷ 3 = 4.' },
+            { type:'histogram', q:'Click the bar showing the Mode.', data: [{label:'1', val:80}, {label:'2', val:20}, {label:'3', val:20}], targetLabel:'1', expl:'1 appears 4 times (height 80%).' },
+            { type:'mc', q:'Find the Median of: 1, 3, 5, 7, 9.', opts:['5','3','7','1'], correct:0, expl:'The middle number is 5.' },
+            { type:'mc', q:'Find the Range of: 5, 10.', opts:['5','10','15','2'], correct:0, expl:'10 - 5 = 5.' },
+            { type:'mc', q:'Data: 10, 10, 10, 20. Mode?', opts:['10','20','15','30'], correct:0, expl:'10 appears most frequently.' },
+            { type:'histogram', q:'Click the bar showing the Median (Middle).', data: [{label:'A', val:20}, {label:'B', val:80}, {label:'C', val:20}], targetLabel:'B', expl:'In a set of 3, B is the middle value.' },
+            { type:'mc', q:'Mean of 1, 2, 3, 4, 5?', opts:['3','5','1','2.5'], correct:0, expl:'(1+2+3+4+5) ÷ 5 = 15 ÷ 5 = 3.' },
+            { type:'mc', q:'Range of 2, 4, 6, 8?', opts:['6','8','4','10'], correct:0, expl:'8 - 2 = 6.' },
+            { type:'mc', q:'Median of 2, 4, 6, 8?', opts:['5','4','6','2'], correct:0, expl:'(4+6) ÷ 2 = 5.' }
+        ],
+        '8-3': [
+            { type:'mc', q:'The middle line in a Box Plot represents:', opts:['Median','Range','Mean','Mode'], correct:0, expl:'The line inside the box is the Median.' },
+            { type:'mc', q:'The left edge of the box (Q1) represents:', opts:['First Quartile','Minimum','Median','Maximum'], correct:0, expl:'Q1 is the 25% mark.' },
+            { type:'mc', q:'The "Whiskers" go to the:', opts:['Min and Max','Q1 and Q3','Median only'], correct:0, expl:'The whiskers show the spread from Min to Max.' },
+            { type:'mc', q:'Box Plot shows 50% of data in the:', opts:['Box','Whiskers','One line'], correct:0, expl:'The box (Q1 to Q3) holds the middle 50%.' },
+            { type:'mc', q:'If Median is 10, half the data is:', opts:['Above 10','Below 10','Equal to 10'], correct:0, expl:'Median splits data in half. Half is above, half is below.' },
+            { type:'mc', q:'Q3 is the:', opts:['75% mark','25% mark','50% mark','100% mark'], correct:0, expl:'Third Quartile.' },
+            { type:'mc', q:'Which is NOT shown in a Box Plot?', opts:['Mean','Min','Max','Median'], correct:0, expl:'Mean is usually not shown on a standard box plot.' },
+            { type:'mc', q:'If whisker is long, the data is:', opts:['Spread out','Close together'], correct:0, expl:'Long whiskers mean high range/variability.' },
+            { type:'mc', q:'Box Plot is also called:', opts:['Box and Whisker Plot','Line Plot','Histogram'], correct:0, expl:'Standard name.' },
+            { type:'mc', q:'The right edge of the box is:', opts:['Q3','Q1','Median','Max'], correct:0, expl:'Third Quartile.' }
+        ],
+        '8-4': [
+            { type:'histogram', q:'Click the bar for the interval 0-4.', data: [{label:'0-4', val:60}, {label:'5-9', val:30}, {label:'10-14', val:20}], targetLabel:'0-4', expl:'The first bar usually covers 0-4.' },
+            { type:'mc', q:'In a Histogram, bars:', opts:['Touch each other','Have gaps','Are floating'], correct:0, expl:'Histogram bars touch to show continuous data.' },
+            { type:'histogram', q:'Click the bar with the HIGHEST frequency.', data: [{label:'A', val:20}, {label:'B', val:100}, {label:'C', val:10}], targetLabel:'B', expl:'Tallest bar = highest frequency.' },
+            { type:'mc', q:'A frequency table shows:', opts:['How often things happen','Just the average','Only the max'], correct:0, expl:'It counts occurrences.' },
+            { type:'mc', q:'If interval 10-20 has height 5, how many items?', opts:['5','10','20','15'], correct:0, expl:'Height usually represents the count (frequency).' },
+            { type:'mc', q:'Histograms use:', opts:['Intervals (Ranges)','Single numbers','Colors only'], correct:0, expl:'Data is grouped into bins/intervals.' },
+            { type:'mc', q:'Which interval is smallest?', opts:['0-5','10-20','50-100'], correct:0, expl:'0-5 covers 5 numbers. Others cover more.' },
+            { type:'mc', q:'Bar Graph vs Histogram:', opts:['Histograms touch, Bar graphs gap','Bar graphs touch, Histograms gap'], correct:0, expl:'Key visual difference.' },
+            { type:'mc', q:'If a bar height is 0, it means:', opts:['No data in that range','Data is hidden','Error'], correct:0, expl:'Frequency is zero.' },
+            { type:'mc', q:'To find total count from Histogram:', opts:['Add bar heights','Find tallest bar','Count bars'], correct:0, expl:'Sum of all frequencies.' }
+        ],
+        '8-5': [
+            { type:'mc', q:'Measure of "Variability" means:', opts:['How spread out data is','The average','The middle'], correct:0, expl:'Range, IQR, and MAD measure spread.' },
+            { type:'mc', q:'Range of 10 and 20 is:', opts:['10','20','0','5'], correct:0, expl:'20 - 10 = 10.' },
+            { type:'mc', q:'Which set has MORE variability? A: [1, 1, 9, 9] or B: [4, 5, 5, 6]', opts:['A','B','Same'], correct:0, expl:'Set A is spread from 1 to 9 (Range 8). Set B is 4 to 6 (Range 2).' },
+            { type:'mc', q:'IQR is the range of:', opts:['Middle 50%','All data','Top 25%'], correct:0, expl:'Interquartile Range = Q3 - Q1.' },
+            { type:'mc', q:'If IQR is small, data is:', opts:'Clustered together', correct:0, expl:'Small IQR means the middle 50% is tight.' },
+            { type:'mc', q:'Which is a measure of variability?', opts:['Range','Mean','Median','Mode'], correct:0, expl:'Range shows spread.' },
+            { type:'mc', q:'Data: 2, 2, 2, 2. Variability?', opts:['Zero (None)','High','Low'], correct:0, expl:'No change means no variability.' },
+            { type:'mc', q:'MAD stands for:', opts:['Mean Absolute Deviation','Mean Average Depth','Mad About Data'], correct:0, expl:'Mean Absolute Deviation.' },
+            { type:'mc', q:'Larger Range =', opts:['More spread','Less spread','Better average'], correct:0, expl:'Bigger difference between min and max.' },
+            { type:'mc', q:'Why is variability important?', opts:['To see consistency','To find mean only','To count data'], correct:0, expl:'Shows if data is predictable or wild.' }
+        ],
+        '8-6': [
+            { type:'mc', q:'Data: 1, 2, 3, 100. Best measure?', opts:['Median (2.5)','Mean (26.5)','Mode (None)'], correct:0, expl:'100 is an outlier. Mean is dragged up. Median is better.' },
+            { type:'mc', q:'Data: 5, 5, 5, 5. Best measure?', opts:['Any (All are 5)','Mean only','Median only'], correct:0, expl:'If all numbers are same, Mean=Median=Mode.' },
+            { type:'mc', q:'If data has a huge outlier, use:', opts:['Median','Mean','Range'], correct:0, expl:'Median ignores the outlier value mostly.' },
+            { type:'mc', q:'Data: 2, 4, 6, 8. Best center measure?', opts:['Mean (5)','Median (5)','Both'], correct:2, expl:'No outlier. Mean and Median are both 5.' },
+            { type:'mc', q:'To describe "Shape", use:', opts:['Histogram/Box Plot','Mean only','Median only'], correct:0, expl:'Visuals show skewness.' },
+            { type:'mc', q:'Salary data usually has outliers (CEO). Use:', opts:['Median','Mean'], correct:0, expl:'CEO salary skews mean high. Median is typical salary.' },
+            { type:'mc', q:'Mode is best for:', opts:['Categories (e.g., Favorite Color)','Numbers','Time'], correct:0, expl:'Mode works for non-numbers too.' },
+            { type:'mc', q:'If data is symmetric (Bell Curve):', opts:['Mean = Median','Mean > Median','Mode is best'], correct:0, expl:'Symmetry means center measures match.' },
+            { type:'mc', q:'Data: 0, 0, 10, 10. Center?', opts:['Median (5)','Mean (5)','Mode (0 or 10)'], correct:0, expl:'Mean and Median are 5, but it is bimodal. Median is safest "center".' },
+            { type:'mc', q:'When to use Mean?', opts:['No outliers, symmetric data','Categorical data','Skewed data'], correct:0, expl:'Mean uses every data point.' }
+        ],
+        '8-7': [
+            { type:'mc', q:'If the tail is to the RIGHT, the distribution is:', opts:['Right Skewed','Left Skewed','Symmetric'], correct:0, expl:'Long tail to the right.' },
+            { type:'mc', q:'If the tail is to the LEFT, the distribution is:', opts:['Left Skewed','Right Skewed','Normal'], correct:0, expl:'Long tail to the left.' },
+            { type:'mc', q:'Symmetric distribution looks like:', opts:['Bell Curve','Slide','Line'], correct:0, expl:'Same on both sides.' },
+            { type:'mc', q:'In a Right Skewed graph, where is the Peak?', opts:['To the Left','In the middle','To the Right'], correct:0, expl:'Peak is left, tail is right.' },
+            { type:'mc', q:'"Center" refers to:', opts:['Mean or Median','Min or Max','Range'], correct:0, expl:'Measures of central tendency.' },
+            { type:'mc', q:'"Spread" refers to:', opts:['Range, IQR, MAD','Mean, Median','Mode'], correct:0, expl:'Measures of variability.' },
+            { type:'mc', q:'Describe: [1, 1, 1, 9, 9, 9].', opts:['Bimodal (Two peaks)','Unimodal','Symmetric'], correct:0, expl:'Peaks at 1 and 9.' },
+            { type:'mc', q:'Describe: [1, 2, 3, 4, 5].', opts:['Symmetric','Right Skewed','Left Skewed'], correct:0, expl:'Evenly spaced around 3.' },
+            { type:'mc', q:'Describe: [10, 20, 20, 20, 20, 90].', opts:'Skewed (Outlier 90)', correct:0, expl:'One value far away.' },
+            { type:'mc', q:'Summarizing data needs:', opts:['Center, Spread, Shape','Just Mean','Just Max'], correct:0, expl:'Three key characteristics.' }
+        ]
+    };
+
+    function buildTopicsGrid() {
+        const grid = document.getElementById('topicsGrid'); grid.innerHTML = '';
+        topics.forEach((t, i) => {
+            const c = document.createElement('div'); c.className = 'topic-card';
+            c.innerHTML = `<span class="topic-icon">${t.icon}</span><div class="topic-title">Topic ${t.num}<br>${t.title}</div>`;
+            c.onclick = () => startQuiz(i); grid.appendChild(c);
+        });
+    }
+
+    // --- QUIZ LOGIC ---
+    function startQuiz(ti) {
+        currentTopicIndex = ti; currentQuestionIndex = 0; score = 0; answered = false; miniGameActive = false;
+        document.getElementById('quizScore').textContent = '0'; document.getElementById('progressBar').style.width = '0%';
+        document.getElementById('feedbackMsg').textContent = ''; document.getElementById('stepByStep').classList.add('hidden');
+        document.getElementById('nextBtn').classList.add('hidden'); document.getElementById('interactiveContainer').classList.add('hidden');
+        document.getElementById('mcOptions').innerHTML = '';
+        showScreen('screenQuiz'); renderQuestion();
+    }
+
+    function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    function renderQuestion() {
+        const qData = allQuestions[topics[currentTopicIndex].id][currentQuestionIndex];
+        answered = false;
+        document.getElementById('qNum').textContent = currentQuestionIndex + 1;
+        document.getElementById('questionText').textContent = qData.q;
+        document.getElementById('progressBar').style.width = ((currentQuestionIndex) / 10 * 100) + '%';
+        document.getElementById('feedbackMsg').textContent = '';
+        document.getElementById('feedbackMsg').className = 'feedback-msg';
+        document.getElementById('stepByStep').classList.add('hidden');
+        document.getElementById('nextBtn').classList.add('hidden');
+        document.getElementById('interactiveContainer').classList.add('hidden');
+        document.getElementById('mcOptions').innerHTML = '';
+
+        if (qData.type === 'mc') {
+            document.getElementById('mcOptions').classList.remove('hidden');
+            const sh = shuffle(qData.opts); qData._shuffledOpts = sh; qData._shuffledCorrect = sh.indexOf(qData.opts[qData.correct]);
+            const grid = document.getElementById('mcOptions');
+            sh.forEach((opt, i) => {
+                const btn = document.createElement('button'); btn.className = 'option-btn'; btn.textContent = opt;
+                btn.onclick = () => handleMC(i, qData); grid.appendChild(btn);
+            });
+        } else if (qData.type === 'histogram') {
+            document.getElementById('interactiveContainer').classList.remove('hidden');
+            document.getElementById('canvasInstruction').textContent = 'Click the bar for: ' + qData.targetLabel;
+            buildHistogramInteraction(qData);
+        }
+    }
+
+    // --- INTERACTIVE HISTOGRAM ---
+    function buildHistogramInteraction(qData) {
+        const wrapper = document.getElementById('histogramWrapper');
+        wrapper.innerHTML = '';
+        const feedback = document.getElementById('histogramFeedback');
+        feedback.textContent = '';
+
+        qData.data.forEach((item, index) => {
+            const barWrap = document.createElement('div');
+            barWrap.className = 'bar-wrapper';
+            
+            const bar = document.createElement('div');
+            bar.className = 'bar';
+            bar.style.height = item.val + '%';
+            
+            const label = document.createElement('div');
+            label.className = 'bar-label';
+            label.textContent = item.label;
+
+            barWrap.appendChild(bar);
+            barWrap.appendChild(label);
+            
+            barWrap.onclick = () => {
+                if(answered) return;
+                if(item.label === qData.targetLabel || (item.label.includes(qData.targetLabel) || qData.targetLabel.includes(item.label))) {
+                    bar.style.backgroundColor = 'var(--emerald)';
+                    bar.style.transform = 'scale(1.1)';
+                    feedback.textContent = 'Correct!';
+                    feedback.style.color = 'var(--emerald)';
+                    handleHistogramClick(true, qData);
+                } else {
+                    bar.style.backgroundColor = 'var(--coral)';
+                    feedback.textContent = 'Try again!';
+                    feedback.style.color = 'var(--coral)';
+                    setTimeout(() => {
+                        bar.style.backgroundColor = 'var(--primary)';
+                    }, 500);
+                }
+            };
+
+            wrapper.appendChild(barWrap);
+        });
+    }
+
+    function handleHistogramClick(isCorrect, qData) {
+        processAnswer(isCorrect, qData, () => {
+            // Freeze interaction
+            const bars = document.querySelectorAll('.bar-wrapper');
+            bars.forEach(b => b.onclick = null);
+        });
+    }
+
+    function handleMC(i, qData) {
+        if(answered) return; answered = true;
+        const btns = document.querySelectorAll('.option-btn'); btns.forEach(b => b.disabled = true);
+        const ok = i === qData._shuffledCorrect;
+        processAnswer(ok, qData, () => {
+            if(ok) btns[i].classList.add('correct-flash');
+            else { btns[i].classList.add('wrong-flash'); btns[qData._shuffledCorrect].classList.add('correct-flash'); }
+        });
+    }
+
+    function processAnswer(ok, qData, cb) {
+        answered = true;
+        const fb = document.getElementById('feedbackMsg');
+        const step = document.getElementById('stepByStep');
+        if(ok) {
+            score++; document.getElementById('quizScore').textContent = score;
+            fb.textContent = ['🌟 Perfect!','📊 Great Analysis!','🎯 Spot On!','✨ Nice Work!'][Math.floor(Math.random()*4)];
+            fb.className = 'feedback-msg correct'; soundCorrect();
+            step.classList.add('hidden');
+        } else {
+            fb.textContent = ['Oops! Check below 👇','Not quite. Look here: 📝','Try again next time!'][Math.floor(Math.random()*3)];
+            fb.className = 'feedback-msg wrong'; soundWrong();
+            step.classList.remove('hidden');
+            step.innerHTML = '<strong>💡 Explanation:</strong><br>' + qData.expl;
+        }
+        if(cb) cb();
+        document.getElementById('nextBtn').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        document.getElementById('stepByStep').classList.add('hidden'); document.getElementById('feedbackMsg').textContent = '';
+        document.getElementById('interactiveContainer').classList.add('hidden'); document.getElementById('mcOptions').innerHTML = '';
+        document.getElementById('progressBar').style.width = ((currentQuestionIndex) / 10 * 100) + '%';
+        if(currentQuestionIndex === 5 && !miniGameActive) { miniGameActive = true; startMiniGame(); return; }
+        if(currentQuestionIndex >= 10) { showResults(); return; }
+        renderQuestion();
+    }
+
+    // --- MINI GAME (Fixed for Mobile) ---
+    function startMiniGame() {
+        const modes = ['color', 'shape'];
+        const mode = modes[Math.floor(Math.random() * modes.length)];
+        
+        let targetText = "", targetVal = "";
+        let items = [];
+        
+        if(mode === 'color') {
+            const colors = ['🔴', '🔵', '🟢', '🟡'];
+            const c = colors[Math.floor(Math.random()*colors.length)];
+            targetVal = c; targetText = "POP " + c;
+            items = colors.map(x => ({ type:'emoji', val:x }));
+        } else {
+            const shapes = ['⬜', '🔺', '⭕', '⭐'];
+            const s = shapes[Math.floor(Math.random()*shapes.length)];
+            targetVal = s; targetText = "POP " + s;
+            items = shapes.map(x => ({ type:'emoji', val:x }));
+        }
+
+        targetItem = targetVal;
+        document.getElementById('targetDisplay').innerHTML = `<span class="mini-target">${targetText}</span>`;
+        
+        miniScore = 0; miniTime = 15;
+        document.getElementById('miniScore').textContent = '0'; document.getElementById('miniTimer').textContent = '15';
+        const area = document.getElementById('miniGameArea'); area.innerHTML = '';
+        
+        showScreen('screenMiniGame');
+        
+        if(miniInterval) clearInterval(miniInterval);
+        if(spawnInterval) clearInterval(spawnInterval);
+        
+        miniInterval = setInterval(() => {
+            miniTime--; document.getElementById('miniTimer').textContent = miniTime;
+            if(miniTime <= 0) endMiniGame();
+        }, 1000);
+        
+        spawnInterval = setInterval(() => {
+            const item = items[Math.floor(Math.random()*items.length)];
+            const el = document.createElement('div');
+            el.className = 'game-item floatUp';
+            el.textContent = item.val;
+            el.style.left = Math.random()*85 + '%';
+            el.style.bottom = '-60px';
+            el.style.animationDuration = (3 + Math.random()*2) + 's';
+            el.dataset.val = item.val;
+
+            el.onpointerdown = (e) => {
+                e.preventDefault(); e.stopPropagation();
+                if(el.classList.contains('popAnim')) return;
+                
+                const hit = (el.dataset.val === targetItem);
+                if(hit) {
+                    miniScore++; document.getElementById('miniScore').textContent = miniScore; soundPop();
+                } else {
+                    miniScore = Math.max(0, miniScore-1); 
+                    document.getElementById('miniScore').textContent = miniScore;
+                    el.style.backgroundColor = '#ffcccc';
+                }
+                el.classList.add('popAnim');
+                setTimeout(() => el.remove(), 300);
+            };
+            
+            area.appendChild(el);
+            setTimeout(() => { if(!el.classList.contains('popAnim')) el.remove(); }, 5000);
+        }, 700);
+    }
+
+    function endMiniGame() {
+        clearInterval(miniInterval); clearInterval(spawnInterval);
+        miniInterval = null; spawnInterval = null;
+        document.getElementById('miniGameArea').innerHTML = '';
+        if(currentQuestionIndex >= 10) showResults();
+        else { renderQuestion(); showScreen('screenQuiz'); }
+    }
+
+    // --- RESULTS ---
+    function showResults() {
+        document.getElementById('resultsScore').textContent = score + '/10';
+        const lb = document.getElementById('leaderboardArea');
+        lb.innerHTML = '<h4 style="text-align:center;color:var(--primary);margin-bottom:10px;">Top Analysts</h4>';
+        const fics = ['Ali', 'Sara', 'Omar', 'Nour'];
+        let list = [{n:studentName, s:score, me:true}];
+        fics.forEach(n => { list.push({n:n, s:Math.floor(Math.random()*4)+6, me:false}) });
+        list.sort((a,b) => b.s - a.s);
+        list.forEach((p,i) => {
+            lb.innerHTML += `<div style="display:flex;justify-content:space-between;padding:5px 10px;border-bottom:1px solid #eee;font-weight:600;color:${p.me?'var(--emerald)':'#555'}">
+                <span>${i+1}. ${p.n} ${p.me?'(You)':''}</span><span>${p.s}/10</span></div>`;
+        });
+        showScreen('screenResults');
+    }
+    function showCert() {
+        document.getElementById('certStudentName').textContent = studentName;
+        document.getElementById('certScore').textContent = score + '/10';
+        showScreen('screenCertificate');
+    }
+    function printCert() {
+        const c = document.getElementById('certificateContent');
+        const w = window.open('','_blank','width=600,height=700');
+        w.document.write(`<html><head><title>Cert</title><style>body{font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;background:#eee;}</style></head><body>${c.outerHTML}</body></html>`);
+        w.document.close(); setTimeout(()=>w.print(),500);
+    }
+
+    // --- EVENT LISTENERS ---
+    document.getElementById('btnStartAdventure').onclick = goToNameEntry;
+    document.getElementById('btnConfirmName').onclick = confirmName;
+    document.getElementById('btnChangeName').onclick = goBackToWelcome;
+    document.getElementById('nextBtn').onclick = nextQuestion;
+    document.getElementById('btnRetry').onclick = () => { if(currentTopicIndex>=0) startQuiz(currentTopicIndex); else goToTopics(); };
+    document.getElementById('btnAllTopics').onclick = goToTopics;
+    document.getElementById('btnViewCertificate').onclick = showCert;
+    document.getElementById('btnPrint').onclick = printCert;
+    document.getElementById('btnBackToResults').onclick = () => showScreen('screenResults');
+    document.getElementById('studentNameInput').onkeydown = (e) => { if(e.key==='Enter') confirmName(); };
+
+    buildTopicsGrid();
+})();
+</script>
+</body>
+</html>
